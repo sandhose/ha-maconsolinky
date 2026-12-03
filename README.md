@@ -1,5 +1,11 @@
 # MaConsoLinky for Home Assistant
 
+> [!WARNING]
+> **THIS IS FULLY CLAUDED. DON'T USE IT (yet).**
+>
+> Every line here was written by an AI (Claude), and it has never been run against a real MaConsoLinky account.
+> It may not work at all, and it may write wrong data into your energy statistics.
+
 A Home Assistant integration for [MaConsoLinky](https://maconsolinky.strasbourg-electricite-reseaux.fr), the portal
 where Strasbourg Électricité Réseaux (SER) publishes what your Linky meter measured. It brings your electricity use
 into the energy dashboard, hour by hour.
@@ -7,8 +13,8 @@ into the energy dashboard, hour by hour.
 SER runs the electricity network in and around Strasbourg. If your network operator is Enedis, this integration is
 not for you.
 
-> **Status: not tried against a real account yet.** The login and the data request follow what
-> [docs/api.md](docs/api.md) describes, and the tests cover them against recorded shapes, not the live portal.
+The login and the data request follow what [docs/api.md](docs/api.md) describes, and the tests cover them against
+recorded shapes, not the live portal.
 
 ## What you get
 
