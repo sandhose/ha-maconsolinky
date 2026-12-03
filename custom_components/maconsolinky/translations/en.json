@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Log in with your account of the [MaConsoLinky portal]({portal_url}) of Strasbourg Électricité Réseaux. Your meter has to be attached to the account already.",
+        "data": {
+          "email": "Email address",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address you log in to the portal with.",
+          "password": "The password of your MaConsoLinky account."
+        }
+      },
+      "reconfigure": {
+        "description": "Enter the email address and password you now use on the [MaConsoLinky portal]({portal_url}), for example after you changed them there.",
+        "data": {
+          "email": "Email address",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address you log in to the portal with.",
+          "password": "The password of your MaConsoLinky account."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The portal no longer accepts the password of {email}.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password of your MaConsoLinky account."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The portal could not be reached. Try again later.",
+      "invalid_auth": "The portal refused this email address and password.",
+      "no_delivery_point": "This account has no meter attached yet. Attach your meter on the portal first.",
+      "unknown": "The portal gave an unexpected answer. The log has the details."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "The new password works.",
+      "reconfigure_successful": "The login was changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "price": "Price per kWh"
+        },
+        "data_description": {
+          "price": "What you pay per kWh, all taxes included, in {currency}. Hours imported from now on get this price. Leave empty to not track cost."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_day_energy": {
+        "name": "Last day consumption"
+      },
+      "last_day_peak_power": {
+        "name": "Last day peak power"
+      },
+      "last_measurement": {
+        "name": "Last measurement"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "The portal gave an unexpected answer: {error}"
+    },
+    "cannot_connect": {
+      "message": "The portal could not be reached: {error}"
+    },
+    "import_failed": {
+      "message": "The history could not be imported: {error}"
+    },
+    "invalid_auth": {
+      "message": "The portal no longer accepts the email address and password."
+    },
+    "no_delivery_point": {
+      "message": "The account has no meter attached. Attach your meter on the portal, then reload the integration."
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Import history",
+      "description": "Imports older consumption from the portal into the statistics. Missing hours are filled in, and hours the portal has corrected since are updated.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The MaConsoLinky account to import from."
+        },
+        "days": {
+          "name": "Days",
+          "description": "How many days to go back. The import stops by itself where the data of the portal starts."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Connectez-vous avec votre compte du [portail MaConsoLinky]({portal_url}) de Strasbourg Électricité Réseaux. Votre compteur doit déjà être rattaché au compte.",
+        "data": {
+          "email": "Adresse e-mail",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "email": "L'adresse e-mail avec laquelle vous vous connectez au portail.",
+          "password": "Le mot de passe de votre compte MaConsoLinky."
+        }
+      },
+      "reconfigure": {
+        "description": "Saisissez l'adresse e-mail et le mot de passe que vous utilisez maintenant sur le [portail MaConsoLinky]({portal_url}), par exemple après les avoir modifiés là-bas.",
+        "data": {
+          "email": "Adresse e-mail",
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "email": "L'adresse e-mail avec laquelle vous vous connectez au portail.",
+          "password": "Le mot de passe de votre compte MaConsoLinky."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter",
+        "description": "Le portail n'accepte plus le mot de passe de {email}.",
+        "data": {
+          "password": "Mot de passe"
+        },
+        "data_description": {
+          "password": "Le mot de passe actuel de votre compte MaConsoLinky."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Le portail est injoignable. Réessayez plus tard.",
+      "invalid_auth": "Le portail a refusé cette adresse e-mail et ce mot de passe.",
+      "no_delivery_point": "Aucun compteur n'est encore rattaché à ce compte. Rattachez d'abord votre compteur sur le portail.",
+      "unknown": "Le portail a donné une réponse inattendue. Le journal contient les détails."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "reauth_successful": "Le nouveau mot de passe fonctionne.",
+      "reconfigure_successful": "Les identifiants ont été modifiés."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "price": "Prix du kWh"
+        },
+        "data_description": {
+          "price": "Ce que vous payez par kWh, toutes taxes comprises, en {currency}. Les heures importées à partir de maintenant reçoivent ce prix. Laissez vide pour ne pas suivre le coût."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_day_energy": {
+        "name": "Consommation du dernier jour"
+      },
+      "last_day_peak_power": {
+        "name": "Puissance maximale du dernier jour"
+      },
+      "last_measurement": {
+        "name": "Dernière mesure"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "Le portail a donné une réponse inattendue : {error}"
+    },
+    "cannot_connect": {
+      "message": "Le portail est injoignable : {error}"
+    },
+    "import_failed": {
+      "message": "L'historique n'a pas pu être importé : {error}"
+    },
+    "invalid_auth": {
+      "message": "Le portail n'accepte plus l'adresse e-mail et le mot de passe."
+    },
+    "no_delivery_point": {
+      "message": "Aucun compteur n'est rattaché au compte. Rattachez votre compteur sur le portail, puis rechargez l'intégration."
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Importer l'historique",
+      "description": "Importe les consommations plus anciennes du portail dans les statistiques. Les heures manquantes sont complétées, et les heures corrigées depuis par le portail sont mises à jour.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Compte",
+          "description": "Le compte MaConsoLinky depuis lequel importer."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Le nombre de jours à remonter. L'import s'arrête de lui-même là où les données du portail commencent."
+        }
+      }
+    }
+  }
+}

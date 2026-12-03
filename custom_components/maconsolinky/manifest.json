@@ -1,0 +1,14 @@
+{
+  "domain": "maconsolinky",
+  "name": "MaConsoLinky (Strasbourg Électricité Réseaux)",
+  "categories": ["energy.meters_monitoring"],
+  "codeowners": ["@sandhose"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/sandhose/ha-maconsolinky",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/sandhose/ha-maconsolinky/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

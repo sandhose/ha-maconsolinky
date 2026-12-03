@@ -1,0 +1,90 @@
+# The quality scale has no tiers for custom integrations. This file keeps
+# track of where the integration stands against its rules anyway.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: Every 6 hours. The portal publishes a day of data once a day.
+  brands:
+    status: todo
+    comment: A placeholder icon only. No logo yet.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: No dependencies. The client of the portal is in api.py.
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: The integration has no conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration has no triggers.
+  entity-event-setup:
+    status: exempt
+    comment: Entities get their data from the coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: A cloud service can not be discovered.
+  discovery-update-info:
+    status: exempt
+    comment: A cloud service can not be discovered.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: todo
+    comment: A meter added to the account shows up after a reload.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: exempt
+    comment: Three sensors, all of general use.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: todo
+    comment: >
+      A repair for a load curve that is not turned on would help. The portal
+      has endpoints for that state, not used yet.
+  stale-devices: done
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No dependencies. The client in api.py uses asyncio.
+  inject-websession: done
+  strict-typing: done

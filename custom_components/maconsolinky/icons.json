@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "sensor": {
+      "last_day_energy": {
+        "default": "mdi:calendar-today"
+      },
+      "last_day_peak_power": {
+        "default": "mdi:chart-bell-curve"
+      }
+    }
+  },
+  "services": {
+    "import_history": {
+      "service": "mdi:database-import"
+    }
+  }
+}

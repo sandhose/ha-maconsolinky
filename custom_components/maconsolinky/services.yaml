@@ -1,0 +1,17 @@
+import_history:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: maconsolinky
+    days:
+      required: true
+      default: 365
+      example: 365
+      selector:
+        number:
+          min: 1
+          max: 1095
+          mode: box
+          unit_of_measurement: days
