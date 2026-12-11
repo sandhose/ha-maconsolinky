@@ -11,8 +11,9 @@ from homeassistant.components.recorder.statistics import (
     list_statistic_ids,
     statistics_during_period,
 )
-from homeassistant.config_entries import SOURCE_REAUTH
-from homeassistant.core import HomeAssistant
+from homeassistant.components.recorder.tasks import SynchronizeTask
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.recorder import get_instance
 import pytest
@@ -412,3 +413,18 @@ async def test_update_takes_the_new_ids(
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert not config_entry.runtime_data.last_update_success
+
+
+async def test_setup_while_home_assistant_starts(
+    hass: HomeAssistant, client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    """During startup the recorder does not work on its queue: do not wait."""
+    hass.set_state(CoreState.starting)
+    with patch.object(get_instance(hass), "queue_task") as queue_task:
+        await setup_integration(hass, config_entry)
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    # The import itself is queued, nothing that the setup waits for.
+    assert not any(
+        isinstance(call.args[0], SynchronizeTask) for call in queue_task.call_args_list
+    )

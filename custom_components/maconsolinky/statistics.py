@@ -21,7 +21,7 @@ from homeassistant.components.recorder.statistics import (
 )
 from homeassistant.components.recorder.tasks import SynchronizeTask
 from homeassistant.const import UnitOfEnergy
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util, slugify
 
@@ -56,7 +56,13 @@ async def _async_wait_for_writes(hass: HomeAssistant) -> None:
 
     Statistics are written from a queue. Reading before an earlier import is
     stored would continue from old totals.
+
+    The recorder leaves its queue alone until Home Assistant has started, so
+    waiting during startup would block the setup until it is cancelled. There
+    is nothing to wait for then: the integration has not written yet.
     """
+    if hass.state is not CoreState.running:
+        return
     future: asyncio.Future[None] = hass.loop.create_future()
     get_instance(hass).queue_task(SynchronizeTask(future))
     await future
