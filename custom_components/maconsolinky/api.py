@@ -366,4 +366,10 @@ class MaConsoLinkyClient:
                 ],
             },
         )
-        return parse_load_curve(decode_export(body))
+        # The portal also gives the row with the time of `dateDebut`: the slot
+        # that ends there. Alone, it would pass for the whole hour before.
+        return [
+            slot
+            for slot in parse_load_curve(decode_export(body))
+            if slot.start >= start
+        ]

@@ -104,6 +104,8 @@ All of this is from the account:
   The integration asks for 30 days at most.
 - The history went back about two years (to November 2024), with a point in service since 2023, and collection only
   asked for on the day of the check. The meter records the load curve by itself, it seems.
+- The answer starts with the row that has the time of `dateDebut`, which is the slot that ends there: half an hour
+  before the period asked for. The client leaves it out.
 - A period without data, in the future or before the history, gives status 200 and only the header.
 - The day the clocks go forward has 46 rows: `02:00:00` and `02:30:00` are not there, and no slot is missing.
 - The day the clocks go back has 48 rows, not 50, and no time comes twice: the portal loses an hour of that day.

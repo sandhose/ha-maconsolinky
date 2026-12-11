@@ -320,6 +320,17 @@ async def test_load_curve(
     assert request["dateFin"] == "2026-12-02T00:00:00.000Z"
     assert request["pointAccesServicesClient"]["id"] == 4242
 
+    # The portal also sends the slot that ends at the start: it is left out.
+    points = await portal.async_get_load_curve(
+        POINT,
+        datetime(2026, 11, 30, 23, 30, tzinfo=UTC),
+        datetime(2026, 12, 2, tzinfo=UTC),
+    )
+    assert [point.start for point in points] == [
+        datetime(2026, 11, 30, 23, 30, tzinfo=UTC),
+        datetime(2026, 12, 1, 0, 30, tzinfo=UTC),
+    ]
+
 
 async def test_expired_token(
     portal: MaConsoLinkyClient, aioclient_mock: AiohttpClientMocker
