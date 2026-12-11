@@ -383,3 +383,32 @@ async def test_import_history_fails(
             {"config_entry_id": "nope", "days": 10},
             blocking=True,
         )
+
+
+async def test_update_takes_the_new_ids(
+    hass: HomeAssistant,
+    client: AsyncMock,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The portal gives a point another ID in every answer: the last is used."""
+    await setup_integration(hass, config_entry)
+    again = DeliveryPoint(POINT_ID, {"id": "another"})
+    client.async_get_delivery_points.return_value = [
+        again,
+        DeliveryPoint("new", {"id": "only after a reload"}),
+    ]
+
+    freezer.tick(UPDATE_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert client.async_get_load_curve.call_args.args[0] is again
+    assert list(config_entry.runtime_data.points) == [POINT_ID]
+
+    client.async_get_delivery_points.side_effect = MaConsoLinkyApiError("odd")
+    freezer.tick(UPDATE_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert not config_entry.runtime_data.last_update_success

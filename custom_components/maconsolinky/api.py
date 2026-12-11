@@ -29,9 +29,10 @@ REDIRECT_URI = f"{BASE_URL}/autorisation-callback.html"
 # The portal gives dates and times in French local time.
 PORTAL_TIME_ZONE = ZoneInfo("Europe/Paris")
 SLOT = timedelta(minutes=30)
-# Whether the time of a row is the end of its 30-minute slot instead of the
-# start. Not verified against a real export yet: see docs/api.md.
-SLOT_TIME_IS_END = False
+# The time of a row is the end of its 30-minute slot, not the start: a day
+# runs from the row of 00:30 to the row of 00:00 of the next day. Checked
+# against a real export: see docs/api.md.
+SLOT_TIME_IS_END = True
 
 _TIMEOUT = aiohttp.ClientTimeout(total=60)
 _MAX_REDIRECTS = 3
@@ -59,6 +60,10 @@ class DeliveryPoint:
     """A delivery point (the portal's "point d'accès aux services client")."""
 
     id: str
+    """The reference of the point, which stays the same.
+
+    Not the `id` of the portal: that one is different in every answer.
+    """
     raw: dict[str, Any]
 
 
@@ -96,6 +101,18 @@ def _parse_local(date: str, time: str) -> datetime:
     raise ValueError(text)
 
 
+def _reference(item: dict[str, Any]) -> str | None:
+    """Return the reference of a delivery point, as printed on the bill.
+
+    Falls back to the reference of the access to the point, a plain number.
+    """
+    service_point = item.get("pointDeService")
+    for holder in (service_point, item):
+        if isinstance(holder, dict) and (reference := holder.get("reference")):
+            return str(reference).strip() or None
+    return None
+
+
 def decode_export(body: bytes) -> str:
     """Decode an export of the portal.
 
@@ -124,14 +141,14 @@ def parse_load_curve(text: str) -> list[LoadCurvePoint]:
     """Parse the load curve export of the portal.
 
     The export is a CSV file with `;` as separator and the columns
-    Date;Heure;Calendrier;Poste;Puissance (W), one row per 30 minutes.
-    Rows that cannot be read are skipped. The result is sorted by time.
+    Date;Heure;Calendrier;Poste;Puissance (W), one row per 30 minutes. It
+    starts with an empty line. Rows that cannot be read are skipped. The
+    result is sorted by time.
     """
-    if not text.strip():
-        return []
-
     rows = csv.reader(io.StringIO(text), delimiter=";")
-    header = [cell.strip() for cell in next(rows, [])]
+    header = next(([cell.strip() for cell in row] for row in rows if any(row)), None)
+    if header is None:
+        return []
     power_col = next(
         (i for i, cell in enumerate(header) if cell.startswith("Puissance")), None
     )
@@ -319,9 +336,11 @@ class MaConsoLinkyClient:
         if not isinstance(items, list):
             raise MaConsoLinkyApiError("Delivery points: the answer is not a list")
         return [
-            DeliveryPoint(id=str(item["id"]), raw=item)
+            DeliveryPoint(id=reference, raw=item)
             for item in items
-            if isinstance(item, dict) and item.get("id") is not None
+            if isinstance(item, dict)
+            and item.get("id") is not None
+            and (reference := _reference(item))
         ]
 
     async def async_get_load_curve(

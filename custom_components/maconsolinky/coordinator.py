@@ -172,6 +172,15 @@ class MaConsoLinkyCoordinator(DataUpdateCoordinator[dict[str, MeterData]]):
         now = dt_util.utcnow()
         data: dict[str, MeterData] = {}
         async with self._lock:
+            # The portal gives a point another ID in every answer. Old ones
+            # work for a while, how long is not known: take the new ones.
+            try:
+                points = await self.client.async_get_delivery_points()
+            except MaConsoLinkyError as err:
+                raise self._update_error(err) from err
+            for point in points:
+                if point.id in self.points:
+                    self.points[point.id] = point
             for point in self.points.values():
                 # Go back a week, or to where the statistics stop if that is
                 # longer ago, for example after a long time without updates.

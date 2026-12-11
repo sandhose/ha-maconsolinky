@@ -31,20 +31,24 @@ TOKEN_URL = f"{API_URL}/auth/tokenUtilisateurInternet"
 POINTS_URL = f"{API_URL}/rest/produits/pointsAccesServicesClient"
 EXPORT_URL = f"{API_URL}/rest/interfaces/aelgrd/historiqueDeMesure/exporter"
 
-HEADER = "Date;Heure;Calendrier;Poste;Puissance (W)\n"
+# As the portal sends it: an empty line first, and `;` at the end of a row.
+HEADER = "\r\nDate;Heure;Calendrier;Poste;Puissance (W);\r\n"
 CSV = (
     HEADER
-    + "01/12/2026;00:00:00;Base;Base;400\n"
-    + "01/12/2026;00:30:00;Base;Base;1 250,5\n"
+    + "01/12/2026;00:30:00;FR Base;toutes heures banalisé;400;\r\n"
+    + "01/12/2026;01:00:00;FR Base;toutes heures banalisé;1 250,5;\r\n"
     + "not a date;00:30:00;Base;Base;300\n"
-    + "01/12/2026;01:00:00;Base;Base;n/a\n"
+    + "01/12/2026;01:30:00;Base;Base;n/a\n"
     + "short;row\n"
-    + "01/12/2026;01:30;Base;Base;200\n"
+    + "01/12/2026;02:00;Base;Base;200\n"
 )
 
 
 def test_parse_load_curve() -> None:
-    """Rows become slots in UTC, and unreadable rows are skipped."""
+    """Rows become slots in UTC, and unreadable rows are skipped.
+
+    The time of a row is the end of its slot.
+    """
     points = parse_load_curve(CSV)
 
     assert [(point.start, point.watts) for point in points] == [
@@ -70,12 +74,12 @@ def test_parse_load_curve_clocks_go_back() -> None:
     assert [
         (point.start.hour, point.start.minute, point.watts) for point in points
     ] == [
-        (23, 30, 100.0),
-        (0, 0, 200.0),
-        (0, 30, 300.0),
-        (1, 0, 400.0),
-        (1, 30, 500.0),
-        (2, 0, 600.0),
+        (23, 0, 100.0),
+        (23, 30, 200.0),
+        (0, 0, 300.0),
+        (0, 30, 400.0),
+        (1, 0, 500.0),
+        (1, 30, 600.0),
     ]
 
 
@@ -122,25 +126,25 @@ def test_parse_load_curve_clocks_go_forward() -> None:
     assert [
         (point.start.hour, point.start.minute, point.watts) for point in points
     ] == [
-        (0, 30, 100.0),
-        (1, 0, 300.0),
-        (1, 30, 400.0),
+        (0, 0, 100.0),
+        (0, 30, 300.0),
+        (1, 0, 400.0),
     ]
 
 
 @pytest.mark.parametrize(
     "body",
     [
-        CSV.replace("Base;4", "Été;4").encode("latin-1"),
-        b"\xef\xbb\xbf" + CSV.replace("Base;4", "Été;4").encode("utf-8"),
+        CSV.encode("latin-1"),
+        b"\xef\xbb\xbf" + CSV.encode("utf-8"),
     ],
 )
 def test_decode_export(body: bytes) -> None:
     """The export is read as UTF-8, with or without a mark, or as Latin-1."""
     text = decode_export(body)
 
-    assert text.startswith("Date;Heure")
-    assert "Été" in text
+    assert text.startswith("\r\nDate;Heure")
+    assert "banalisé" in text
     assert len(parse_load_curve(text)) == 3
 
 
@@ -161,11 +165,26 @@ async def test_login(
     portal: MaConsoLinkyClient, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Logging in sends the password, then trades a code for a token."""
-    aioclient_mock.get(POINTS_URL, json=[{"id": 4242}, {"no": "id"}, "junk"])
+    aioclient_mock.get(
+        POINTS_URL,
+        json=[
+            {
+                "id": "changes.every-time",
+                "reference": "1234567",
+                "pointDeService": {"reference": "67482/E1/0814002"},
+            },
+            {"id": "other", "reference": 7654321, "pointDeService": None},
+            {"id": "no reference"},
+            {"no": "id"},
+            "junk",
+        ],
+    )
 
     points = await portal.async_get_delivery_points()
 
-    assert [point.id for point in points] == ["4242"]
+    # The reference names a point: the ID of the portal changes all the time.
+    assert [point.id for point in points] == ["67482/E1/0814002", "7654321"]
+    assert points[0].raw["id"] == "changes.every-time"
     login, authorize, token, call = aioclient_mock.mock_calls
     assert login[2] == {"username": EMAIL, "password": PASSWORD, "client_id": "aelGRD"}
     assert authorize[1].query["code_challenge_method"] == "S256"
@@ -316,7 +335,9 @@ async def test_expired_token(
     async def points(method: str, url: URL, data: object) -> AiohttpClientMockResponse:
         if aioclient_mock.mock_calls[-1][3]["Authorization"] == "Bearer token-1":
             return AiohttpClientMockResponse(method, url, status=401)
-        return AiohttpClientMockResponse(method, url, json=[{"id": 4242}])
+        return AiohttpClientMockResponse(
+            method, url, json=[{"id": 4242, "reference": "1234567"}]
+        )
 
     aioclient_mock.clear_requests()
     aioclient_mock.post(LOGIN_URL, json={"code": "0"})
@@ -326,7 +347,9 @@ async def test_expired_token(
     aioclient_mock.post(TOKEN_URL, side_effect=token)
     aioclient_mock.get(POINTS_URL, side_effect=points)
 
-    assert [point.id for point in await portal.async_get_delivery_points()] == ["4242"]
+    assert [point.id for point in await portal.async_get_delivery_points()] == [
+        "1234567"
+    ]
     # Login, a refused request, a new login, and the request again.
     assert len(aioclient_mock.mock_calls) == 3 + 1 + 3 + 1
 

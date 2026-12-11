@@ -1,7 +1,7 @@
 # The API of the MaConsoLinky portal
 
 The portal has no published API. This is what is known about the one its own pages use, where each piece of
-knowledge comes from, and what is still a guess. Last checked on 2026-12-03, against version `15.30.400` of the portal
+knowledge comes from, and what is still a guess. Last checked on 2026-12-11. On 2026-12-03 the portal was at version `15.30.400`
 (the `frontInfo` header of its answers).
 
 Sources:
@@ -11,8 +11,9 @@ Sources:
   that project's client.
 - **Probe**: requests without a login, sent on 2026-12-03.
 - **Scripts**: the JavaScript the portal serves to everyone.
-
-Nothing here was checked with a logged-in account yet.
+- **Account**: requests with one real account, on 2026-12-11: one meter, single-phase, tariff "Base" (no off-peak
+  hours), load curve collection asked for on the same day. The whole login, the delivery points and the export work
+  as described here.
 
 ## Basics
 
@@ -43,8 +44,20 @@ Send the token as `Authorization: Bearer <token>`. The portal revokes it after a
 
 ## Delivery points
 
-`GET /rest/produits/pointsAccesServicesClient?expand=pointDeService(espaceDeLivraison)` returns a JSON list. Each item
-has an `id` (capture). The other fields are not known yet: the diagnostics of the integration show their structure.
+`GET /rest/produits/pointsAccesServicesClient?expand=pointDeService(espaceDeLivraison)` returns a JSON list (account).
+Of each item:
+
+| Field | |
+| --- | --- |
+| `id` | A text like `HI34mLSEVsCU.AF1oi…`. **It is different in every answer**, also within one login. An old one still worked an hour later, in another login; for how long is not known. Do not use it to name a point. |
+| `reference` | A number of 7 digits, of this access to the point. Stays the same. |
+| `pointDeService.reference` | The reference of the point as printed on the bill, like `67482/E1/0814002`. Stays the same. The integration names a point with it, and falls back to `reference`. |
+| `pointDeService.referenceExterne` | Another reference, 11 characters |
+| `pointDeService.espaceDeLivraison` | The site: floor, flat, links to address and occupant |
+| `statut`, `dateDebut`, `dateFin` | Whether and since when the access is active |
+| `refusCollecteCourbeDeCharge`, `refusEnregistrementCourbeDeCharge` | Whether the customer refused the load curve |
+
+`pointDeService` has about 115 fields. Most answers hold names, addresses and meter numbers.
 
 ## Load curve
 
@@ -68,45 +81,80 @@ has an `id` (capture). The other fields are not known yet: the diagnostics of th
 }
 ```
 
-The answer is a CSV file with `;` as separator, one row per 30 minutes. The capture says Latin-1. The integration
-tries UTF-8 first and falls back to Latin-1:
+The answer is a CSV file in Latin-1 with `;` as separator and CRLF line ends, one row per 30 minutes (account). It
+starts with an empty line, and every row ends with a `;`. The integration tries UTF-8 first and falls back to
+Latin-1:
 
 ```text
-Date;Heure;Calendrier;Poste;Puissance (W)
-01/12/2026;00:00:00;Base;Base;400
+
+Date;Heure;Calendrier;Poste;Puissance (W);
+01/12/2026;00:30:00;FR Base;toutes heures banalisé;400;
+01/12/2026;01:00:00;FR Base;toutes heures banalisé;1 250;
 ```
 
-`Puissance (W)` is the average power during the slot. Date and time are French local time.
+All of this is from the account:
+
+- `Puissance (W)` is the average power during the slot, a whole number, with a space between the thousands.
+- Date and time are French local time, and **the time is the end of the slot**: a day runs from the row of `00:30:00`
+  to the row of `00:00:00` of the next day, and the last row the portal has is always one of `00:00:00`. Checked with
+  the daily maximum power (group `4`, below), which has the minute of the peak: on 38 of 39 days the row after that
+  minute is higher than the row before it.
+- The sum of the rows matches the meter index: 388.2 kWh against 389 kWh, over 39 days.
+- A request may be long: 400 days came in one answer of 1.1 MB, after about 20 seconds. 1095 days gave status 502.
+  The integration asks for 30 days at most.
+- The history went back about two years (to November 2024), with a point in service since 2023, and collection only
+  asked for on the day of the check. The meter records the load curve by itself, it seems.
+- A period without data, in the future or before the history, gives status 200 and only the header.
+- The day the clocks go forward has 46 rows: `02:00:00` and `02:30:00` are not there, and no slot is missing.
+- The day the clocks go back has 48 rows, not 50, and no time comes twice: the portal loses an hour of that day.
+  The integration reads those rows as the first of the two possible times, so the hour from 02:30 to 03:30 (summer
+  time) has no data.
+
+## Other groups of the export
+
+The same request with another `code` (account). `GET /rest/produits/groupesGrandeur` lists them: `0` `CCCONSO` (load
+curve), `1` `CCPROD`, `2` `INDEXCONSO`, `3` `INDEXPROD`, `4` `PMAXCONSO`. The names themselves, sent as `code`, give
+status 400. The integration uses none of these yet.
+
+Group `2`, the daily index. One row per day, the date with `-`. `Index` is the meter index at the start of that day
+in kWh, and `Consommation (kWh)` what was used during it (`NC` for the day that is not over):
+
+```text
+;;FR Base FR Base;FR Base FR Base;;;;;;;;;;;;;;;;
+Date;Nature relève;Consommation (kWh);Index;;;;;;;;;;;;;;;;
+02-11-2026;evt réelle;7;9 512;;;;;;;;;;;;;;;;
+```
+
+Group `4`, the maximum power of each day, with the time it was reached:
+
+```text
+Date mesure;Heure mesure;Puissance (kVA);
+02/11/2026;12:20:00;2,56;
+```
 
 ## Open questions
 
-To answer with a real account:
-
-- Is `Heure` the start or the end of the slot? The integration assumes the start (`SLOT_TIME_IS_END` in `api.py`).
-  A whole day that starts with `00:00:00` and ends with `23:30:00` confirms it.
-- What do the values of `Calendrier` and `Poste` look like, with a peak and off-peak tariff?
-- How does the day the clocks go back look: is the hour from 02:00 to 03:00 there twice?
-- What does the export answer when the load curve is not turned on: an empty file, or an error?
-- How far back does the history go, and how long may one request be? The integration asks for 30 days at most.
-- Which `code` do the other groups have? The scripts name three: "énergie et index" (`INDEXCONSO`), "puissances
-  maximales" (`PMAXCONSO`) and "courbe de charge" (`CCCONSO`). Only `"0"` is known, for the load curve. The daily
-  index is the number on the bill, so it is the most useful one to add.
-- What does a delivery point look like, and where is its reference (the number on the bill)?
+- What do the values of `Calendrier` and `Poste` look like, with a peak and off-peak tariff? With "Base" they are
+  `FR Base` and `toutes heures banalisé`.
+- What does the export answer when the meter has no load curve at all?
+- For how long does an `id` of a delivery point work? The integration takes the new ones at every update.
+- How long does the portal keep the load curve: two years?
+- What does an account with several delivery points, or with production, look like?
 
 ## Other endpoints
 
 Named in the scripts, never called by the integration. Paths under a resource take the ID of the delivery point,
-which is an assumption for the first six.
+which the account confirmed for the ones marked "checked".
 
 | Path | Probably |
 | --- | --- |
-| `…/pointsAccesServicesClient/{id}/visualisationCourbeDeChargePossible` | Whether the load curve can be shown |
-| `…/{id}/activationCourbeDeChargePossible`, `…/{id}/desactivationCourbeDeChargePossible` | Whether collection can be turned on or off |
+| `…/pointsAccesServicesClient/{id}/visualisationCourbeDeChargePossible` | Whether the load curve can be shown. Checked: `{"visualisationCourbeDeChargePossible": true}` |
+| `…/{id}/activationCourbeDeChargePossible`, `…/{id}/desactivationCourbeDeChargePossible` | Whether collection can be turned on or off. Checked: same form of answer |
 | `…/{id}/activerCollecteCourbeDeCharge` (POST) | Turn collection on |
-| `…/{id}/determinerEtatCollecte`, `…/{id}/determinerEtatEnregistrement` | State of collection and recording |
+| `…/{id}/determinerEtatCollecte`, `…/{id}/determinerEtatEnregistrement` | State of collection and recording. Checked: `{"code": "3", "libelle": "en cours d'activation"}` on the day collection was asked for, and `{"code": "0", "libelle": "activé"}` for recording |
 | `/rest/produits/pointsAccesServicesClient/{id}/souscrireServiceDeMesure` | Subscribe to data by email |
-| `/rest/produits/servicesSouscritsDeMesure`, `/rest/produits/groupesGrandeur` | The data services and groups |
+| `/rest/produits/servicesSouscritsDeMesure`, `/rest/produits/groupesGrandeur` | The data services and groups. Checked: lists; a service has a `statut` (`en cours de souscription`) |
 | `/rest/produits/pointsAccesServicesClient/rechercherAvecCleEtReferencePDS`, `…/associerClient` | Attach a meter with the key |
-| `/rest/produits/contrats`, `/rest/produits/espacesDeLivraison`, `/rest/produits/pointsDeService` | Contract and site details |
+| `/rest/produits/contrats`, `/rest/produits/espacesDeLivraison`, `/rest/produits/pointsDeService` | Contract and site details. `contrats` checked: an empty list |
 | `/rest/produits/comptesInternet`, `/rest/produits/acteurs`, `/rest/produits/contacts` | The account and its user |
 | `/rest/produits-public/…` | Sign-up, password rules and reset, without a login |

@@ -3,7 +3,7 @@
 > [!WARNING]
 > **THIS IS FULLY CLAUDED. DON'T USE IT (yet).**
 >
-> Every line here was written by an AI (Claude), and it has never been run against a real MaConsoLinky account.
+> Every line here was written by an AI (Claude), and it has run against one real MaConsoLinky account only (one meter, tariff without off-peak hours), since 2026-12-11.
 > It may not work at all, and it may write wrong data into your energy statistics.
 
 A Home Assistant integration for [MaConsoLinky](https://maconsolinky.strasbourg-electricite-reseaux.fr), the portal
@@ -13,7 +13,7 @@ into the energy dashboard, hour by hour.
 SER runs the electricity network in and around Strasbourg. If your network operator is Enedis, this integration is
 not for you.
 
-The login and the data request follow what [docs/api.md](docs/api.md) describes, and the tests cover them against
+The login and the data request follow what [docs/api.md](docs/api.md) describes. The tests cover them against
 recorded shapes, not the live portal.
 
 ## What you get
@@ -37,7 +37,8 @@ to what you use right now: the data is a day old. For live data you need a reade
 1. Create an account on the [portal](https://maconsolinky.strasbourg-electricite-reseaux.fr).
 2. Attach your meter to it. The portal sends a key by post to the address of the meter.
 3. On the portal, turn on the collection and recording of the load curve ("courbe de charge"). Without it, the portal
-   has no hourly data. It only records from the day you turn it on.
+   may have no hourly data. On the one account this was tried with, the portal had two years of it from before
+   that day.
 
 ## Install
 
